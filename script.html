@@ -1,0 +1,212 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cinematic Warp</title>
+
+    <style>
+      body {
+        margin: 0;
+        height: 100vh;
+        background: black;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+        color: white;
+      }
+
+      /* HERO */
+      #hero {
+        text-align: center;
+        transition: 0.6s;
+      }
+
+      .hidden {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+
+      /* BUTTON */
+      button {
+        padding: 12px 20px;
+        background: cyan;
+        border: none;
+        cursor: pointer;
+        border-radius: 20px;
+        font-weight: bold;
+      }
+
+      /* WARP FLASH */
+      .warp {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(circle, cyan, transparent);
+        transform: scale(0);
+        opacity: 0;
+        transition: 1s;
+      }
+
+      .warp.active {
+        transform: scale(6);
+        opacity: 1;
+      }
+
+      /* SHAKE */
+      @keyframes shake {
+        0% {
+          transform: translate(0, 0);
+        }
+        25% {
+          transform: translate(-5px, 3px);
+        }
+        50% {
+          transform: translate(5px, -3px);
+        }
+        75% {
+          transform: translate(-3px, 2px);
+        }
+        100% {
+          transform: translate(0, 0);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="hero">
+      <h1>Warp Ready Portfolio</h1>
+      <button onclick="warpDrive()">ENTER WARP</button>
+    </div>
+
+    <div id="warp" class="warp"></div>
+
+    <script>
+      let ctx;
+
+      function initAudio() {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+
+      function warpSoundCinematic() {
+        if (!ctx) initAudio();
+
+        const bass = ctx.createOscillator();
+        const bassGain = ctx.createGain();
+
+        bass.type = "sine";
+        bass.frequency.setValueAtTime(60, ctx.currentTime);
+        bass.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 1.2);
+
+        bassGain.gain.setValueAtTime(0.4, ctx.currentTime);
+        bassGain.gain.exponentialRampToValueAtTime(
+          0.001,
+          ctx.currentTime + 1.2,
+        );
+
+        bass.connect(bassGain);
+        bassGain.connect(ctx.destination);
+
+        const whoosh = ctx.createOscillator();
+        const whooshGain = ctx.createGain();
+
+        whoosh.type = "sawtooth";
+        whoosh.frequency.setValueAtTime(150, ctx.currentTime);
+        whoosh.frequency.exponentialRampToValueAtTime(
+          2000,
+          ctx.currentTime + 1.2,
+        );
+
+        whooshGain.gain.setValueAtTime(0.25, ctx.currentTime);
+        whooshGain.gain.exponentialRampToValueAtTime(
+          0.0001,
+          ctx.currentTime + 1.2,
+        );
+
+        whoosh.connect(whooshGain);
+        whooshGain.connect(ctx.destination);
+
+        bass.start();
+        whoosh.start();
+
+        bass.stop(ctx.currentTime + 1.3);
+        whoosh.stop(ctx.currentTime + 1.3);
+      }
+
+      function screenShake() {
+        const hero = document.getElementById("hero");
+        hero.style.animation = "shake 0.5s";
+        setTimeout(() => (hero.style.animation = ""), 500);
+      }
+
+      function spawnParticles() {
+        const canvas = document.createElement("canvas");
+        document.body.appendChild(canvas);
+
+        canvas.style.position = "fixed";
+        canvas.style.top = 0;
+        canvas.style.left = 0;
+        canvas.style.pointerEvents = "none";
+
+        const c = canvas.getContext("2d");
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+
+        for (let i = 0; i < 120; i++) {
+          particles.push({
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            vx: (Math.random() - 0.5) * 10,
+            vy: (Math.random() - 0.5) * 10,
+            life: 100,
+          });
+        }
+
+        function animate() {
+          c.clearRect(0, 0, canvas.width, canvas.height);
+
+          particles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life--;
+
+            c.fillStyle = "white";
+            c.globalAlpha = p.life / 100;
+            c.fillRect(p.x, p.y, 2, 2);
+          });
+
+          particles = particles.filter((p) => p.life > 0);
+
+          if (particles.length > 0) requestAnimationFrame(animate);
+          else canvas.remove();
+        }
+
+        animate();
+      }
+
+      function warpDrive() {
+        warpSoundCinematic();
+        screenShake();
+        spawnParticles();
+
+        const warp = document.getElementById("warp");
+        const hero = document.getElementById("hero");
+
+        warp.classList.add("active");
+        hero.classList.add("hidden");
+
+        setTimeout(() => {
+          hero.innerHTML = `
+      <h1>Welcome to the Universe</h1>
+      <p>Cinematic Portfolio • Fiverr Ready</p>
+      <button onclick="location.reload()">Restart</button>
+    `;
+          hero.classList.remove("hidden");
+        }, 900);
+      }
+    </script>
+  </body>
+</html>
